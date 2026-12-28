@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<title>Nova — GPT Voice</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111827;--line:#263247;--muted:#9aa8bd;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#26345d,transparent 48%),var(--bg);color:#f5f7fb;font:15px/1.5 system-ui;display:flex;justify-content:center}
+.app{width:min(100%,760px);min-height:100vh;display:flex;flex-direction:column;padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 18px;border-bottom:1px solid #ffffff12}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:18px}.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#8b7cff,#42c9cb);display:grid;place-items:center;font-size:20px}
+.model{font-size:12px;color:#d9d5ff;background:#8b7cff20;border:1px solid #8b7cff55;padding:6px 10px;border-radius:20px}
+#messages{flex:1;padding:22px 0;display:flex;flex-direction:column;gap:15px}
+.welcome{margin:auto 0;text-align:center;padding:35px 18px}.orb{width:84px;height:84px;border-radius:28px;margin:0 auto 20px;background:linear-gradient(135deg,#c7c0ff,#8b7cff 48%,#2bb9c2);display:grid;place-items:center;font-size:36px}
+h1{font-size:27px;line-height:1.2;margin:0 0 10px}.sub{color:var(--muted);max-width:390px;margin:auto}
+.bubble{max-width:88%;padding:13px 15px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:linear-gradient(135deg,#6659c9,#5146a5);border-bottom-right-radius:5px}.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#b6c1d4;margin-bottom:5px}
+.composer{border:1px solid var(--line);background:#101827ee;border-radius:22px;padding:10px;box-shadow:0 15px 50px #0005}.inputrow{display:flex;align-items:flex-end;gap:8px}
+textarea{flex:1;resize:none;min-height:46px;max-height:130px;border:0;outline:0;background:transparent;color:white;padding:12px 8px;font:inherit}
+button{border:0;color:white;cursor:pointer;font:inherit}.circle{width:46px;height:46px;border-radius:15px;background:#202c40;display:grid;place-items:center;font-size:19px;flex-shrink:0}.send{background:var(--accent)}.listening{background:#b33f68!important}
+.tools{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;padding:8px 5px 1px}.toolbtn{background:transparent;color:var(--muted);padding:5px 7px;font-size:12px}
+.status{min-height:18px;color:var(--muted);font-size:12px;text-align:center;padding:8px}.foot{text-align:center;color:#68768d;font-size:10px;padding-top:8px}
+.setup{background:#171f31;border:1px solid #4b5c7c;border-radius:15px;padding:13px;margin:12px 0;color:#dce5f5;font-size:13px}
+.setup strong{color:white}.setup input{width:100%;margin-top:8px;background:#0b1220;border:1px solid #384761;border-radius:9px;padding:11px;color:white;font:inherit}
+.setup button{margin-top:8px;background:#6659c9;border-radius:9px;padding:9px 12px}.hidden{display:none!important}
+@media(min-width:600px){.app{padding-top:25px}.welcome{padding:55px 18px}}
+</style></head>
+<body><div class="app">
+<header><div class="brand"><div class="logo">✦</div><span>Nova Assistant</span></div><div class="model">GPT-5.6</div></header>
+<main id="messages" aria-live="polite"><section class="welcome" id="welcome"><div class="orb">✦</div><h1>What can I help with?</h1><p class="sub">Type a message or tap the microphone and talk. I'll answer with text and voice.</p></section></main>
+<section class="setup" id="setup"><strong>One-time connection setup</strong><div id="setupText">This app needs a secure hosted Nova server. Opening the downloaded HTML file directly cannot connect to the AI.</div><input id="serverUrl" placeholder="https://your-nova-server.example" autocomplete="url"><button id="saveServer">Save server address</button></section>
+<div class="status" id="status">Connection not configured</div>
+<section class="composer"><div class="inputrow"><button class="circle" id="mic" aria-label="Start voice input">🎙</button><textarea id="prompt" rows="1" placeholder="Message Nova…" aria-label="Message"></textarea><button class="circle send" id="send" aria-label="Send message">➤</button></div>
+<div class="tools"><span>Voice input + spoken replies</span><span><button class="toolbtn" id="voiceToggle">🔊 Voice on</button><button class="toolbtn" id="clear">Clear chat</button></span></div></section>
+<div class="foot">AI can make mistakes. Check important information.</div></div>
+<script>
+const messagesEl=document.getElementById("messages"),promptEl=document.getElementById("prompt"),statusEl=document.getElementById("status");
+const setupEl=document.getElementById("setup"),setupText=document.getElementById("setupText"),serverInput=document.getElementById("serverUrl");
+let history=[],voiceOn=true,serverBase=localStorage.getItem("nova_server_url")||"";
+serverInput.value=serverBase;
+function setStatus(s){statusEl.textContent=s}
+function addBubble(role,text){document.getElementById("welcome")?.remove();const b=document.createElement("div");b.className="bubble "+role;const l=document.createElement("span");l.className="label";l.textContent=role==="user"?"You":"Nova";const c=document.createElement("span");c.textContent=text;b.append(l,c);messagesEl.append(b);window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});return b}
+function speak(t){if(!voiceOn||!("speechSynthesis"in window))return;speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}
+function baseUrl(){return serverBase.trim().replace(/\/+$/,"")}
+document.getElementById("saveServer").onclick=async()=>{serverBase=baseUrlFromInput();serverInput.value=serverBase;if(!serverBase){setStatus("Enter your server's HTTPS address.");return}if(!/^https:\/\//i.test(serverBase)){setStatus("Use an HTTPS address for secure microphone and app access.");return}localStorage.setItem("nova_server_url",serverBase);await checkServer()};
+function baseUrlFromInput(){return serverInput.value.trim().replace(/\/+$/,"")}
+async function checkServer(){try{const r=await fetch(baseUrl()+"/api/health");if(!r.ok)throw Error("Server returned "+r.status);const d=await r.json();if(!d.configured)throw Error("Server is online, but its API key is not configured.");setStatus("Connected to Nova server");setupText.textContent="Server connected. You can start chatting.";return true}catch(e){setStatus("Cannot connect: "+e.message);setupText.textContent="Check that your HTTPS server is online and its address is correct.";return false}}
+async function sendMessage(value){const message=(value||promptEl.value).trim();if(!message)return;if(!serverBase){setStatus("Setup required: add your hosted server address above.");setupEl.scrollIntoView({behavior:"smooth"});return}
+promptEl.value="";promptEl.style.height="46px";addBubble("user",message);const typing=document.createElement("div");typing.className="bubble assistant";typing.textContent="Nova is thinking…";messagesEl.append(typing);setStatus("Thinking…");document.getElementById("send").disabled=true;
+try{const response=await fetch(baseUrl()+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,history})});let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||"Server error "+response.status);if(!data.reply)throw Error("Server returned an empty reply.");history.push({role:"user",content:message},{role:"assistant",content:data.reply});history=history.slice(-12);typing.remove();addBubble("assistant",data.reply);speak(data.reply);setStatus("Ready")}catch(e){typing.remove();addBubble("assistant","Connection error: "+e.message);setStatus("Check server connection")}finally{document.getElementById("send").disabled=false}}
+document.getElementById("send").onclick=()=>sendMessage();promptEl.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}};promptEl.oninput=()=>{promptEl.style.height="46px";promptEl.style.height=Math.min(promptEl.scrollHeight,130)+"px"};
+document.getElementById("voiceToggle").onclick=()=>{voiceOn=!voiceOn;document.getElementById("voiceToggle").textContent=voiceOn?"🔊 Voice on":"🔇 Voice off";if(!voiceOn&&"speechSynthesis"in window)speechSynthesis.cancel()};
+document.getElementById("clear").onclick=()=>{history=[];messagesEl.innerHTML='<section class="welcome" id="welcome"><div class="orb">✦</div><h1>What can I help with?</h1><p class="sub">Type a message or tap the microphone and talk. I’ll answer with text and voice.</p></section>';setStatus("Chat cleared")};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const mic=document.getElementById("mic");if(SR){const rec=new SR();rec.lang=navigator.language||"en-IN";rec.interimResults=false;rec.onstart=()=>{mic.classList.add("listening");setStatus("Listening…")};rec.onend=()=>{mic.classList.remove("listening");if(statusEl.textContent==="Listening…")setStatus("Ready")};rec.onerror=()=>setStatus("Microphone error. Check browser permission.");rec.onresult=e=>sendMessage(e.results[0][0].transcript);mic.onclick=()=>{try{rec.start()}catch{setStatus("Microphone is already listening.")}}}else mic.onclick=()=>setStatus("Voice input needs a supported browser such as Chrome.");
+if(location.protocol==="file:"||location.protocol==="content:"){setupText.textContent="You're opening a downloaded local file. That is why the previous version showed “Failed to fetch”. Enter the HTTPS address of the hosted Nova server below; the AI cannot run from this file alone."}
+if(serverBase)checkServer();else setStatus("Add your hosted server address to connect");
+if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+</script></body></html>
